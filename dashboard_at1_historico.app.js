@@ -7,14 +7,14 @@ const fmtInt=v=>Number(v||0).toLocaleString('pt-BR');
 const fmtPct=(v,d=2)=>Number(v||0).toFixed(d).replace('.',',')+'%';
 const SUPABASE_URL='https://losklyhtdahljgpvscqk.supabase.co';
 const SUPABASE_KEY='sb_publishable_cW8Ol7vL0b5OmA3y7ND48A_anc7bUAp';
-const BUCKET='bases-tecnico';
-const CURRENT_FOLDER='atual';
+const BUCKET='atual';
+const CURRENT_FOLDER='';
 const CURRENT_NAME='analitico_unificado.xlsx';
-const CURRENT_PATH=CURRENT_FOLDER+'/'+CURRENT_NAME;
+const CURRENT_PATH=CURRENT_NAME;
 const HISTORY_FOLDER='historico';
 const HISTORY_RE=/^dashboard_at1_historico_(\d{4})\.(\d{2})\.xlsx$/i;
 const REFRESH_MS=30*60*1000;
-const FILE_CACHE_DB='at1_dashboard_file_cache_v12';
+const FILE_CACHE_DB='at1_dashboard_file_cache_v13_atual';
 const FILE_CACHE_STORE='workbooks';
 let currentObjectVersion='';
 const METAS={TOTAL:.024,GPON:.014,HFC:.024,HIBRIDO:.035};
@@ -212,7 +212,7 @@ function render(){
   const gap=at1-meta*100,tn=top(rows,node,executed,p,1,isAT1)[0],tb=top(rows,baixa,rowDate,p,1)[0],mode=monthOpen?'projetado pelo acumulado diário':'oficial da aba histórico';$('insights').innerHTML=`<ul><li>AT1 ${mode}: <b>${fmtPct(at1)}</b>; meta: <b>${fmtPct(meta*100,1)}</b>; diferença: <b>${fmtPct(Math.abs(gap))} p.p. ${gap>0?'acima':'abaixo'}</b>.</li><li>G1 ${mode}: <b>${fmtPct(g1p)}</b>. Base mensal: <b>${fmtInt(base)}</b>.</li><li>Arquivo: <b>${esc(state.file)}</b>.</li><li>Top NODE: <b>${esc(tn?.label||'-')}</b>. Top código de baixa: <b>${esc(tb?.label||'-')}</b>.</li></ul>`;
 }
 function createClient(){if(!window.supabase?.createClient)throw new Error('Biblioteca Supabase não carregou.');return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
-async function listFolder(folder){const result=await timeout(sb.storage.from(BUCKET).list(folder,{limit:1000,offset:0,sortBy:{column:'name',order:'asc'}}),15000,'listagem de '+folder);if(result.error)throw result.error;return(result.data||[]).filter(x=>x.id!==null&&/\.xlsx?$/i.test(x.name)).map(x=>({name:x.name,path:folder+'/'+x.name,folder,updated:x.updated_at||x.created_at||''}))}
+async function listFolder(folder){const result=await timeout(sb.storage.from(BUCKET).list(folder,{limit:1000,offset:0,sortBy:{column:'name',order:'asc'}}),15000,'listagem de '+folder);if(result.error)throw result.error;return(result.data||[]).filter(x=>x.id!==null&&/\.xlsx?$/i.test(x.name)).map(x=>({name:x.name,path:(folder?folder+'/':'')+x.name,folder,updated:x.updated_at||x.created_at||''}))}
 function historyLabel(item){const m=item.name.match(HISTORY_RE);if(!m)return item.name;const names=['','JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];return`${names[Number(m[2])]||m[2]}/${m[1]} — ${item.name}`}
 async function refreshCatalog(loadCurrent=false){
   if(!sb||!sb.storage)throw new Error('Cliente Supabase indisponível. Reabra o relatório pelo portal.');
@@ -240,7 +240,7 @@ async function fetchWorkbook(path,force=false){
   return{buffer,fromCache:false}
 }
 function findSheet(wb,names,index){const wanted=names.map(norm);return wb.SheetNames.find(n=>wanted.includes(norm(n)))||wb.SheetNames[index]||null}
-async function loadPath(path,kind,force=false){if(!path)return;state.file=path;if($('loadBtn'))$('loadBtn').disabled=true;if($('refreshBtn'))$('refreshBtn').disabled=true;setStatus('Baixando '+path+'...');try{const fetched=await fetchWorkbook(path,force),buf=fetched.buffer;if(!buf?.byteLength)throw new Error('Arquivo vazio: '+path);const wb=XLSX.read(buf,{type:'array',cellDates:true}),an=findSheet(wb,['ANALITICO','ANALÍTICO'],0),bn=findSheet(wb,['BASE','BASE CLIENTE','BASE_CLIENTE'],1),hn=findSheet(wb,['HISTORICO','HISTÓRICO'],-1),cn=findSheet(wb,['DESC COD BAIXA','DESCRICAO COD BAIXA','DESCRIÇÃO COD BAIXA'],-1);if(!an||!bn)throw new Error('Abas necessárias não encontradas. Disponíveis: '+wb.SheetNames.join(', '));const analitico=XLSX.utils.sheet_to_json(wb.Sheets[an],{defval:'',raw:true}),base=parseBase(wb.Sheets[bn]),historico=parseHistorico(wb.Sheets[hn]),codigos=cn?XLSX.utils.sheet_to_json(wb.Sheets[cn],{defval:'',raw:true}):[];if(!analitico.length||!base.length)throw new Error('Planilha sem registros nas abas '+an+' / '+bn);state.analitico=analitico;state.base=base;state.historico=historico;state.codigos=codigos;state.file=path;state.sourceKind=kind||(path.startsWith(CURRENT_FOLDER+'/')?'current':'history');state.city='BAGE';state.type='TOTAL';state.start='';state.end='';state.node='TODOS';state.baixa='TODOS';setupMonthSelector();render();$('updated').textContent='Carregado em '+new Date().toLocaleString('pt-BR');$('fileInfo').textContent=`Supabase: ${BUCKET}/${path} | Abas: ${an} e ${bn} | ${fmtInt(analitico.length)} registros`;setStatus((fetched.fromCache?'Base reutilizada do cache do navegador: ':'Base baixada e armazenada no cache: ')+path,'ok')}catch(e){console.error(e);setStatus('Falha: '+humanError(e),'err')}finally{if($('loadBtn'))$('loadBtn').disabled=false;if($('refreshBtn'))$('refreshBtn').disabled=false}}
+async function loadPath(path,kind,force=false){if(!path)return;state.file=path;if($('loadBtn'))$('loadBtn').disabled=true;if($('refreshBtn'))$('refreshBtn').disabled=true;setStatus('Baixando '+path+'...');try{const fetched=await fetchWorkbook(path,force),buf=fetched.buffer;if(!buf?.byteLength)throw new Error('Arquivo vazio: '+path);const wb=XLSX.read(buf,{type:'array',cellDates:true}),an=findSheet(wb,['ANALITICO','ANALÍTICO'],0),bn=findSheet(wb,['BASE','BASE CLIENTE','BASE_CLIENTE'],1),hn=findSheet(wb,['HISTORICO','HISTÓRICO'],-1),cn=findSheet(wb,['DESC COD BAIXA','DESCRICAO COD BAIXA','DESCRIÇÃO COD BAIXA'],-1);if(!an||!bn)throw new Error('Abas necessárias não encontradas. Disponíveis: '+wb.SheetNames.join(', '));const analitico=XLSX.utils.sheet_to_json(wb.Sheets[an],{defval:'',raw:true}),base=parseBase(wb.Sheets[bn]),historico=parseHistorico(wb.Sheets[hn]),codigos=cn?XLSX.utils.sheet_to_json(wb.Sheets[cn],{defval:'',raw:true}):[];if(!analitico.length||!base.length)throw new Error('Planilha sem registros nas abas '+an+' / '+bn);state.analitico=analitico;state.base=base;state.historico=historico;state.codigos=codigos;state.file=path;state.sourceKind=kind||(path===CURRENT_PATH?'current':'history');state.city='BAGE';state.type='TOTAL';state.start='';state.end='';state.node='TODOS';state.baixa='TODOS';setupMonthSelector();render();$('updated').textContent='Carregado em '+new Date().toLocaleString('pt-BR');$('fileInfo').textContent=`Supabase: ${BUCKET}/${path} | Abas: ${an} e ${bn} | ${fmtInt(analitico.length)} registros`;setStatus((fetched.fromCache?'Base reutilizada do cache do navegador: ':'Base baixada e armazenada no cache: ')+path,'ok')}catch(e){console.error(e);setStatus('Falha: '+humanError(e),'err')}finally{if($('loadBtn'))$('loadBtn').disabled=false;if($('refreshBtn'))$('refreshBtn').disabled=false}}
 async function connect(){
   try{
     setStatus('Conectando à base única...');

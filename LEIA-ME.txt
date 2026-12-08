@@ -1,0 +1,34 @@
+PORTAL BACKUP - v2 CANDIDATA - SUPABASE
+
+Projeto Supabase: losklyhtdahljgpvscqk
+Bucket confirmado pelas imagens: atual
+Arquivos confirmados visualmente na raiz do bucket atual:
+  analitico_unificado.xlsx
+  flag_24h.xlsx
+  tecnico_certificado.xlsx
+
+Caminhos configurados para as bases atuais:
+  AT1 Historico: atual / analitico_unificado.xlsx
+  Flag 24h: atual / flag_24h.xlsx
+  Tecnico Certificado: atual / tecnico_certificado.xlsx
+  Diario AT1: atual / diario_at1.xlsx (nao confirmado no print)
+  Log Manutencao: atual / LOG_MANUTENCAO.xlsx (nao confirmado no print)
+
+Historicos: permanecem referenciados como historico/NOME dentro do bucket atual.
+Nao foi demonstrado que a pasta historico existe nesse bucket.
+O Diario de Bordo AT1 usa tabela PostgreSQL diario_bordo_at1, nao arquivo XLSX.
+O Tecnico Certificado grava configuracao em config/tecnico_certificado_periodo.json
+no bucket atual, sujeito a permissoes de escrita.
+
+Publicacao: extrair o ZIP e enviar os arquivos para a raiz do repositorio
+backup_portal_claro no GitHub Pages, preservando nomes e estrutura.
+Manter copia do repositorio anterior para retorno.
+
+DEPENDENCIAS NAO FORNECIDAS:
+- fundo-portal.png: imagem de fundo opcional do index, nao incluida.
+- backup-auth-guard.js: incluida implementacao basica de validacao de sessao,
+  pois o arquivo original nao foi fornecido. Revisar antes de producao.
+
+TESTES: sintaxe JS e referencias locais verificadas. Nao foi realizado login
+real nem download autenticado de planilhas. Requer teste em GitHub Pages.
+Verificar permissao SELECT para authenticated no bucket atual.

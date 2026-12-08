@@ -1,0 +1,8 @@
+VERSAO v3 CANDIDATA (NAO VALIDADA EM PRODUCAO)
+1. Executar CONFIGURAR_SUPABASE.sql no SQL Editor do projeto indicado em portal-config.js.
+2. Verificar policies antigas de storage.objects; policies sao aditivas.
+3. Publicar arquivos do ZIP na raiz do GitHub Pages.
+4. Testar login comum, upload de cada nome EXATO, backup em historico, log.
+5. Testar atualizacao e cache em duas abas.
+IMPORTANTE: log registra o envio por RPC depois do upload. Falha na RPC pode deixar arquivo atualizado sem log.
+O pacote nao oferece atomicidade entre backup/upload/log.
