@@ -1,0 +1,7 @@
+v6 CANDIDATA: corrige Diario AT1 com codigo JS aparecendo como texto; restaura HTML original e injeta banner fora das bibliotecas embutidas.
+Substitui somente CSS/JS do banner e estilos da pagina inicial. Menu com 5 relatorios e Central.
+Todos os relatórios recebem os mesmos botoes Voltar, Inicio e Relatorios.
+A parte de dados e cache continua igual a v5. Nao altera SQL.
+Publicar TODOS os arquivos do ZIP, inclusive portal-report-header.css e portal-report-header.js, na raiz do GitHub Pages.
+Teste em janela anonima, depois no PWA reinstalado se houver cache antigo.
+Nao foi testado login autenticado nem download real no Supabase.
