@@ -1,0 +1,8 @@
+PORTAL v7 CANDIDATA - VISUAL APROVADO
+
+Base: ZIP v6 anexado pelo usuario. Os arquivos de dados, scripts de calculo, SQL e configuracao Supabase permanecem iguais.
+Alteracoes: index.html (estrutura visual sem alterar script de autenticacao), portal-report-header.js (adicionada Pagina inicial ao menu), CSS novo portal-theme-v7.css, imagem fundo-portal.png gerada como substituta visual aproximada da referencia.
+A imagem ORIGINAL do fundo nao estava no ZIP v6; foi criada nova arte inspirada na referencia. Nao e a imagem original do GitHub.
+Publicar todos os arquivos do ZIP na raiz do repositorio. Atualizar navegador/PWA para descartar HTML antigo.
+Testes locais: sintaxe JS, referencias de arquivos e comparacao de integridade dos scripts de dados. Teste de login e downloads Supabase depende do ambiente publicado.
+Ponto de retorno: ZIP v6 fornecido pelo usuario.

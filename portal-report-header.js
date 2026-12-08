@@ -1,5 +1,5 @@
 (()=>{'use strict';if(window.__PORTAL_BANNER_V6__)return;window.__PORTAL_BANNER_V6__=true;
-const pages=[['AT1 / G1 Histórico','dashboard_at1_historico.html'],['Diário AT1','diario_at1.html'],['Flag 24h','relatorio_flag_24h_Graf_diario.html'],['LOG Manutenção','log_manutencao.html'],['Técnico Certificado','tecnico_certificado.html'],['Central de Atualização','atualizador_relatorios.html']];
+const pages=[['Página inicial','index.html'],['AT1 / G1 Histórico','dashboard_at1_historico.html'],['Diário AT1','diario_at1.html'],['Flag 24h','relatorio_flag_24h_Graf_diario.html'],['LOG Manutenção','log_manutencao.html'],['Técnico Certificado','tecnico_certificado.html'],['Central de Atualização','atualizador_relatorios.html']];
 function build(){if(document.getElementById('portalBannerV6'))return;
 const banner=document.createElement('div');banner.id='portalBannerV6';
 const brand=document.createElement('div');brand.className='pb-brand';const logo=document.createElement('span');logo.className='pb-logo';logo.textContent='Claro';const name=document.createElement('div');name.innerHTML='<strong>PORTAL DE INDICADORES</strong><small>Relatórios operacionais</small>';brand.append(logo,name);
