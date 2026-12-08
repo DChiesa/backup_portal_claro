@@ -1,0 +1,10 @@
+v5 CANDIDATA: banner padrao, menu fixo e PWA instalavel.
+Publicar TODOS os arquivos do ZIP na raiz de backup_portal_claro.
+PWA: manifest.webmanifest + icones. Sem service worker novo para NAO interferir no cache de Excel nem no Supabase.
+A instalacao depende de navegador compatível, HTTPS e validacao no dispositivo.
+O PWA NAO transforma os relatorios em offline: login e atualizacao dependem da rede.
+Navegacao: menu com 5 relatorios e Central de Atualizacao.
+Técnico Certificado parte da v4 candidata, com restricao de datas por email.
+Cache de Excel permanece com a logica existente; verificacao inteligente por versao nao foi finalizada.
+Atenção: atualizar arquivos existentes do GitHub e testar login, planilhas, menus e instalacao.
+Ponto de retorno: pacote v3 + tecnico certificado v4.
