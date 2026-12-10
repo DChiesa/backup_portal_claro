@@ -42,3 +42,23 @@ window.fetch=cachedFetch;
 window.PortalDataCache={version:VERSION,async clear(){await Promise.all([CACHE,...OLD_CACHES].map(x=>caches.delete(x)));meta={};save()},async status(){const cache=await caches.open(CACHE),keys=await cache.keys();return{version:VERSION,items:keys.length,metadata:Object.keys(meta).length,recheckMs:RECHECK_MS,recheckMinutes:RECHECK_MS/60000}},async remove(url){const key=keyFor(url),cache=await caches.open(CACHE);await cache.delete(key,{ignoreVary:true});delete meta[key];save()}};
 OLD_CACHES.forEach(x=>caches.delete(x).catch(()=>{}));
 })();
+
+/* Version-aware workbook cache, shared across reports. */
+(function(){'use strict';
+const CACHE='portal-workbooks-v1',PREFIX='portal-wb-meta-v1:',CHECK=5*60*1000;
+const inflight=new Map();
+const metaKey=(bucket,path)=>PREFIX+bucket+'/'+path;
+function readMeta(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}}
+function saveMeta(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}
+function cacheKey(bucket,path,version){return new URL('/__portal_workbook_cache__/'+encodeURIComponent(bucket)+'/'+path.split('/').map(encodeURIComponent).join('/')+'?version='+encodeURIComponent(version),location.origin).href}
+async function getBlob(key){try{const c=await caches.open(CACHE),r=await c.match(key);return r?await r.blob():null}catch(_){return null}}
+async function saveBlob(key,blob){try{const c=await caches.open(CACHE);await c.put(key,new Response(blob));return true}catch(e){console.warn('[WorkbookCache] Nao foi possivel armazenar:',e);return false}}
+function versionOf(o){return [o?.updated_at||'',o?.id||'',o?.metadata?.eTag||o?.metadata?.etag||'',o?.metadata?.size||'',o?.metadata?.lastModified||''].join('|')}
+async function remoteVersion(sb,bucket,path){const parts=path.split('/'),name=parts.pop(),folder=parts.join('/');const {data,error}=await sb.storage.from(bucket).list(folder,{limit:1000,offset:0,search:name});if(error)throw error;const file=(data||[]).find(x=>x.name===name&&x.id!==null);if(!file)throw Error('Arquivo nao localizado no Storage: '+bucket+'/'+path);const version=versionOf(file);if(!version.replace(/\|/g,''))throw Error('Metadados de versao indisponiveis');return version}
+async function load(sb,bucket,path,options={}){const key=metaKey(bucket,path),old=readMeta(key),now=Date.now(),force=!!options.force;let version='',checked=false;
+try{if(!force&&old&&now-old.checkedAt<CHECK){version=old.version;checked=true}else{version=await remoteVersion(sb,bucket,path);checked=true}}catch(error){console.warn('[WorkbookCache] Falha na consulta de versao:',error);if(old){const blob=await getBlob(cacheKey(bucket,path,old.version));if(blob)return {buffer:await blob.arrayBuffer(),fromCache:true,stale:true,version:old.version,error:error.message}}throw error}
+const cacheId=cacheKey(bucket,path,version);if(!force){const hit=await getBlob(cacheId);if(hit){saveMeta(key,{version,checkedAt:now});return {buffer:await hit.arrayBuffer(),fromCache:true,stale:false,version}}}
+try{const {data,error}=await sb.storage.from(bucket).download(path);if(error)throw error;const blob=data instanceof Blob?data:new Blob([data]);if(blob.size<4)throw Error('Arquivo remoto vazio');await saveBlob(cacheId,blob);saveMeta(key,{version,checkedAt:now});if(old&&old.version!==version){try{const c=await caches.open(CACHE);await c.delete(cacheKey(bucket,path,old.version))}catch(_){}}return {buffer:await blob.arrayBuffer(),fromCache:false,stale:false,version}}
+catch(error){if(old){const hit=await getBlob(cacheKey(bucket,path,old.version));if(hit)return {buffer:await hit.arrayBuffer(),fromCache:true,stale:true,version:old.version,error:error.message}}throw error}}
+window.PortalWorkbookCache={load,checkIntervalMs:CHECK,async invalidate(bucket,path){const key=metaKey(bucket,path),old=readMeta(key);localStorage.removeItem(key);if(old){try{(await caches.open(CACHE)).delete(cacheKey(bucket,path,old.version))}catch(_){}}}};
+})();

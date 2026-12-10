@@ -5,7 +5,7 @@
 <script src="./supabase.min.js"></script>
 <script src="./backup-auth-guard.js"></script>
 
-<script src="./portal-data-cache.js?v=3"></script>
+<script src="./portal-data-cache.js?v=40"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RELATÓRIO FLAG 24H GRAF DIÁRIO</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -32,8 +32,8 @@
 </style>
 
 <!-- ALTERACAO: cabecalho padrao aprovado, sem interferencia nos scripts do relatorio -->
-<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#c90013"><link rel="icon" href="./icon-192.png"><link rel="stylesheet" href="./portal-report-header.css?v=6"><script src="./portal-report-header.js?v=7.1" defer></script><link rel="stylesheet" href="./portal-theme-v7.css?v=7.1"></head><body>
-<div id="dashboardRoot"><header class="header"><div class="headerRow"><div class="brand"><div class="logo">Claro</div><div><h1 class="title">RELATÓRIO FLAG 24H DIÁRIO</h1><div class="creator-property-flag">Propriedade e criação: Demétrius Chiesa</div><p class="sub"></p></div></div><div class="actions"><label class="fileBtn" for="excelInput">Alimentar Excel</label><input id="excelInput" type="file" accept=".xlsx,.xls,.xlsm"><button id="btnToggleExp" class="toggleOn">Ocultar expurgados</button><button id="btnExport">Exportar PNG</button><button id="btnClear">Limpar filtros</button></div></div><div class="meta">Base atual e históricos carregados diretamente do Supabase Storage.</div><div class="flag-source"><div class="flag-source-grid"><div><label for="flagBaseSelect">BASE DISPONÍVEL NO SUPABASE</label><select id="flagBaseSelect"><option value="flag_24h.xlsx">ATUAL — flag_24h.xlsx</option></select></div><button id="btnLoadBase">CARREGAR BASE</button><button id="btnRefreshBases" class="toggleOn">ATUALIZAR LISTA</button></div><div id="flagSourceStatus" class="flag-source-status"><i></i><span id="flagSourceStatusText">Inicializando...</span></div></div></header>
+<link rel="stylesheet" href="./portal-report-header.css"><script src="./portal-report-header.js" defer></script></head><body>
+<div id="dashboardRoot"><header class="header"><div class="headerRow"><div class="brand"><div class="logo">Claro</div><div><h1 class="title">RELATÓRIO FLAG 24H DIÁRIO</h1><div class="creator-property-flag">Propriedade e criação: Demétrius Chiesa</div><p class="sub"></p></div></div><div class="actions"><label class="fileBtn" for="excelInput">Alimentar Excel</label><input id="excelInput" type="file" accept=".xlsx,.xls,.xlsm"><button id="btnToggleExp" class="toggleOn">Ocultar expurgados</button><button id="btnExport">Exportar PNG</button><button id="btnClear">Limpar filtros</button></div></div><div class="meta">Base atual e históricos carregados diretamente do Supabase Storage.</div><div class="flag-source"><div class="flag-source-grid"><div><label for="flagBaseSelect">BASE DISPONÍVEL NO SUPABASE</label><select id="flagBaseSelect"><option value="atual/flag_24h.xlsx">ATUAL — flag_24h.xlsx</option></select></div><button id="btnLoadBase">CARREGAR BASE</button><button id="btnRefreshBases" class="toggleOn">ATUALIZAR LISTA</button></div><div id="flagSourceStatus" class="flag-source-status"><i></i><span id="flagSourceStatusText">Inicializando...</span></div></div></header>
 <main class="wrap"><section class="panel"><div class="filters"><div><label>Cidade</label><select id="cityFilter" multiple></select></div><div><label>Data inicial</label><input id="startDate" type="date"></div><div><label>Data final</label><input id="endDate" type="date"></div><div><label>Status</label><select id="statusFilter"><option value="TODOS">Todos</option><option value="DENTRO 24H">Dentro 24H</option><option value="FORA 24H">Fora 24H</option><option value="EXPURGADA">Expurgada</option></select></div></div><div id="loadStatus" class="status">Clique em <strong>Alimentar Excel</strong> e selecione o arquivo.</div></section>
 <section class="kpis">
 <div class="kpi" id="kpiProjectionCard"><div class="l">Projeção</div><div class="v" id="kpiProjection">0,00%</div><div class="s">Dentro projetado / (dentro projetado + fora atual)</div></div>
@@ -160,39 +160,20 @@ async function loadExcel(e){let file=e.target.files&&e.target.files[0];if(!file)
 
 const FLAG_SUPABASE_URL='https://losklyhtdahljgpvscqk.supabase.co';
 const FLAG_SUPABASE_KEY='sb_publishable_cW8Ol7vL0b5OmA3y7ND48A_anc7bUAp';
-const FLAG_BUCKET='atual',FLAG_CURRENT='flag_24h.xlsx',FLAG_HISTORY='historico';
+const FLAG_BUCKET='bases-tecnico',FLAG_CURRENT='atual/flag_24h.xlsx',FLAG_HISTORY='historico';
 const FLAG_HISTORY_RE=/^flag_24h_(\d{4})[-_.](0?[1-9]|1[0-2])\.xlsx$/i;
 const FLAG_MONTHS=['','JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
 let flagSb=null,flagBusy=false;
 function flagStatus(text,type='loading'){let box=$('flagSourceStatus'),label=$('flagSourceStatusText');if(box)box.className=`flag-source-status ${type}`;if(label)label.textContent=text;try{parent.postMessage({source:'portal-panel',page:'relatorio_flag_24h_graf_diario.html',type:type==='error'?'error':type==='ok'?'ok':'loading',text},location.origin)}catch(_){}}
 function flagClient(){if(flagSb)return flagSb;if(!window.supabase?.createClient)throw new Error('Biblioteca Supabase não carregada.');flagSb=window.supabase.createClient(FLAG_SUPABASE_URL,FLAG_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return flagSb}
 async function flagRefreshList(keep=true){let select=$('flagBaseSelect'),previous=keep?select.value:FLAG_CURRENT;flagStatus('Consultando base atual e históricos...');let {data,error}=await flagClient().storage.from(FLAG_BUCKET).list(FLAG_HISTORY,{limit:1000,offset:0,sortBy:{column:'name',order:'desc'}});if(error)throw error;let files=(data||[]).filter(x=>FLAG_HISTORY_RE.test(x.name)).map(x=>{let m=x.name.match(FLAG_HISTORY_RE);return{name:x.name,year:+m[1],month:+m[2],path:`${FLAG_HISTORY}/${x.name}`}}).sort((a,b)=>b.year-a.year||b.month-a.month);select.innerHTML='';select.add(new Option('ATUAL — flag_24h.xlsx',FLAG_CURRENT));files.forEach(x=>select.add(new Option(`HISTÓRICO — ${FLAG_MONTHS[x.month]}/${x.year}`,x.path)));select.value=[...select.options].some(o=>o.value===previous)?previous:FLAG_CURRENT;flagStatus(`Lista atualizada: ${files.length} histórico(s) encontrado(s).`,'ok');return files}
-// Cache economico: cada versao do Storage tem chave propria no IndexedDB.
-const FLAG_CACHE_DB='flag_24h_workbook_cache_v2',FLAG_CACHE_STORE='files';
-function flagCacheDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(FLAG_CACHE_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(FLAG_CACHE_STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function flagCacheRead(key){try{const db=await flagCacheDb();return await new Promise((resolve,reject)=>{const tx=db.transaction(FLAG_CACHE_STORE,'readonly'),r=tx.objectStore(FLAG_CACHE_STORE).get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close()})}catch(e){console.warn('Cache Flag indisponivel:',e);return null}}
-async function flagCacheWrite(key,buffer){try{const db=await flagCacheDb();await new Promise((resolve,reject)=>{const tx=db.transaction(FLAG_CACHE_STORE,'readwrite');tx.objectStore(FLAG_CACHE_STORE).put(buffer,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}catch(e){console.warn('Nao foi possivel gravar cache Flag:',e)}}
-async function flagObjectVersion(path){const parts=path.split('/'),name=parts.pop(),folder=parts.join('/');const {data,error}=await flagClient().storage.from(FLAG_BUCKET).list(folder,{limit:1000,offset:0,search:name});if(error)throw error;const item=(data||[]).find(x=>x.name===name);if(!item)throw new Error('Arquivo nao localizado no Storage: '+path);return item.updated_at||''}
-async function flagVersionedBuffer(path){const version=await flagObjectVersion(path),key=path+'|'+version;
- if(version){flagStatus('Baixando cache local: '+path+'...');const cached=await flagCacheRead(key);if(cached?.byteLength)return{buffer:cached,fromCache:true,version}}
- flagStatus('Baixando relatorio novo do Supabase: '+path+'...');const buffer=await flagDownload(path);
- if(version)await flagCacheWrite(key,buffer);return{buffer,fromCache:false,version};
-}
 async function flagDownload(path){
- // Gera uma URL nova e adiciona cache-buster para não reutilizar a versão anterior do arquivo atual.
- let signed=await flagClient().storage.from(FLAG_BUCKET).createSignedUrl(path,120);
- if(!signed.error&&signed.data?.signedUrl){
-  let sep=signed.data.signedUrl.includes('?')?'&':'?';
-  let response=await fetch(`${signed.data.signedUrl}${sep}cb=${Date.now()}`,{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
-  if(response.ok)return response.arrayBuffer();
- }
- // Contingência pelo SDK se a geração de URL assinada não estiver disponível.
- let {data,error}=await flagClient().storage.from(FLAG_BUCKET).download(path);
- if(error)throw error;
- return data.arrayBuffer()
+ const result=await window.PortalWorkbookCache.load(flagClient(),FLAG_BUCKET,path);
+ window.__flagCacheInfo=result;
+ return result.buffer;
 }
-async function flagLoadPath(path){if(flagBusy)return;flagBusy=true;$('btnLoadBase').disabled=true;try{flagStatus(`Verificando versao no Supabase: ${path}...`);const fetched=await flagVersionedBuffer(path);flagStatus(`Processando ${path}...`);let total=await processExcelBuffer(fetched.buffer,path.split('/').pop());flagStatus(`${fetched.fromCache?'Baixando cache local':'Baixando relatorio novo do Supabase'}: ${path.split('/').pop()} · ${fmt(total)} registros · versao ${fetched.version||'nao informada'}`,'ok')}catch(error){console.error(error);flagStatus(`Falha ao carregar ${path}: ${error?.message||'erro desconhecido'}. A alimentação manual por Excel continua disponível.`,'error')}finally{flagBusy=false;$('btnLoadBase').disabled=false}}
+async function flagLoadPath(path){if(flagBusy)return;flagBusy=true;$('btnLoadBase').disabled=true;try{flagStatus(`Baixando ${path}...`);let buffer=await flagDownload(path);flagStatus(`Processando ${path}...`);let total=await processExcelBuffer(buffer,path.split('/').pop());flagStatus(`${fmt(total)} registros · ${path.split('/').pop()} · ${window.__flagCacheInfo?.stale?'CACHE ANTIGO':window.__flagCacheInfo?.fromCache?'cache atualizado':'nova versao baixada'}`,window.__flagCacheInfo?.stale?'error':'ok')}catch(error){console.error(error);flagStatus(`Falha ao carregar ${path}: ${error?.message||'erro desconhecido'}. A alimentação manual por Excel continua disponível.`,'error')}finally{flagBusy=false;$('btnLoadBase').disabled=false}}
 async function flagStart(){try{flagStatus('Validando sessão e consultando o Supabase...');await flagClient().auth.getSession();await flagRefreshList(false);await flagLoadPath(FLAG_CURRENT)}catch(error){console.error(error);flagStatus(`Falha na inicialização: ${error.message}`,'error')}}
 $('excelInput').addEventListener('change',loadExcel);$('btnLoadBase').addEventListener('click',()=>flagLoadPath($('flagBaseSelect').value));$('btnRefreshBases').addEventListener('click',async()=>{try{await flagRefreshList(true)}catch(error){flagStatus(`Falha ao listar históricos: ${error.message}`,'error')}});$('btnExport').addEventListener('click',exportPng);$('btnClear').addEventListener('click',reset);$('btnToggleExp').addEventListener('click',()=>{showExpurgados=!showExpurgados;$('btnToggleExp').textContent=showExpurgados?'Ocultar expurgados':'Mostrar expurgados';$('btnToggleExp').className=showExpurgados?'toggleOn':'toggleOff';render()});['cityFilter','startDate','endDate','statusFilter'].forEach(id=>$(id).addEventListener('change',render));populate();render();flagStart();setInterval(async()=>{try{await flagRefreshList(true);if($('flagBaseSelect').value===FLAG_CURRENT)await flagLoadPath(FLAG_CURRENT)}catch(error){console.error(error)}},5*60*1000);
 </script>
-</body></html>
+<style id="dc-author-mark-style">.dc-author-mark{position:fixed;right:12px;bottom:10px;z-index:900;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(110,118,130,.22);border-radius:18px;background:rgba(255,255,255,.93);color:#596170;font:500 11px/1.3 Arial,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.06);pointer-events:none}.dc-author-mark b{font-weight:700;color:#343b46}@media(prefers-color-scheme:dark){.dc-author-mark{background:rgba(32,36,43,.94);color:#c5cbd4;border-color:#4a505b}.dc-author-mark b{color:#fff}}@media(max-width:480px){.dc-author-mark{right:7px;bottom:7px;font-size:10px;padding:4px 7px}}</style><div class="dc-author-mark" aria-label="Criado por: Demetrius Chiesa"><span aria-hidden="true">©</span><span>Criado por: <b>Demetrius Chiesa</b></span></div></body></html>
