@@ -152,7 +152,26 @@ const MAPA_CATEGORIA=(()=>{const m=new Map();CATEGORIAS_OS.forEach(c=>SERVICOS_C
 function categoriaServico(tipo){const k=chaveServico(tipo);if(MAPA_CATEGORIA.has(k))return MAPA_CATEGORIA.get(k);if(k.startsWith('MUDANCA DE ENDERECO - INSTALAR ASSINATURA DIGIT'))return'INSTALAÇÃO';return''}
 function isManut(r){return r.grupoResumo==='MANUTENÇÃO'}function metaProd(rs){return rs.length&&rs.every(isManut)?META.manutProd:META.servProd}
 let sb=null;function client(){if(sb)return sb;if(!window.supabase?.createClient)throw new Error('Biblioteca Supabase não carregada.');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return sb}
-async function refreshList(keep=true){const select=$('baseSelect'),previous=keep?select.value:CURRENT;status('Consultando bases disponíveis...');const {data,error}=await client().storage.from(HISTORY).list('',{limit:1000,offset:0,sortBy:{column:'name',order:'desc'}});if(error)throw error;const files=(data||[]).filter(x=>HISTORY_RE.test(x.name)).map(x=>{const m=x.name.match(HISTORY_RE);return{name:x.name,year:+m[1],month:+m[2],path:`${HISTORY}/${x.name}`}}).sort((a,b)=>b.year-a.year||b.month-a.month);select.innerHTML='';select.add(new Option('ATUAL — tecnico_certificado.xlsx',CURRENT));files.forEach(x=>select.add(new Option(`HISTÓRICO — ${MONTHS[x.month]}/${x.year}`,x.path)));select.value=[...select.options].some(o=>o.value===previous)?previous:CURRENT;status(`Lista atualizada: ${files.length} histórico(s) encontrado(s).`,'ok');return files}
+// Historico confirmado no bucket: a opcao nao depende de permissao para listar arquivos.
+const KNOWN_HISTORY_FILES=['tecnico_certificado_2026-11.xlsx'];
+async function refreshList(keep=true){
+ const select=$('baseSelect'),previous=keep?select.value:CURRENT;
+ status('Consultando bases disponíveis...');
+ const names=new Set(KNOWN_HISTORY_FILES),warnings=[];
+ try{
+  const {data,error}=await client().storage.from(HISTORY).list('',{limit:1000,offset:0,sortBy:{column:'name',order:'desc'}});
+  if(error)throw error;
+  (data||[]).forEach(x=>{if(HISTORY_RE.test(x.name))names.add(x.name)});
+ }catch(e){console.warn('Listagem de históricos indisponível:',e);warnings.push(e.message||String(e))}
+ const files=[...names].filter(name=>HISTORY_RE.test(name)).map(name=>{
+  const m=name.match(HISTORY_RE);return{name,year:+m[1],month:+m[2],path:`${HISTORY}/${name}`};
+ }).sort((a,b)=>b.year-a.year||b.month-a.month);
+ select.innerHTML='';select.add(new Option('ATUAL — tecnico_certificado.xlsx',CURRENT));
+ files.forEach(x=>select.add(new Option(`HISTÓRICO — ${MONTHS[x.month]}/${x.year}`,x.path)));
+ select.value=[...select.options].some(o=>o.value===previous)?previous:CURRENT;
+ status(warnings.length?`Novembro/2026 disponível para seleção. Não foi possível listar outros históricos: ${warnings[0]}`:`Lista atualizada: ${files.length} histórico(s) disponível(is).`,warnings.length?'error':'ok');
+ return files;
+}
 async function download(path){status(`Verificando versao de ${path}...`);const paths=path===CURRENT?[CURRENT,LEGACY_CURRENT]:[path];let lastError=null;for(const candidate of paths){try{const historical=candidate.startsWith(HISTORY+'/');const result=await window.PortalWorkbookCache.load(client(),historical?HISTORY:BUCKET,historical?candidate.slice(HISTORY.length+1):candidate);window.__techCacheInfo=result;return result.buffer}catch(e){lastError=e;if(candidate===CURRENT&&paths.length>1)status('Arquivo principal indisponivel; tentando nome anterior...')}}throw lastError||new Error(`Arquivo nao localizado: ${path}`)}
 function parseCert2026(ws){const m=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});if(m.length<2)return[];state.cert2026Months=m[1].slice(2,14).map((v,i)=>norm(v)||['JAN/2026','FEV/2026','MAR/2026','ABR/2026','MAI/2026','JUN/2026','JUL/2026','AGO/2026','SET/2026','OUT/2026','NOV/2026','DEZ/2026'][i]);return m.slice(2).map(r=>({login:norm(r[0]),nome:norm(r[1]),months:r.slice(2,14).map(norm)})).filter(r=>r.login||r.nome)}
 function setupCert2026Months(){const e=$('cert2026Month'),old=e.value;e.innerHTML='<option value="">Todos os meses</option>';state.cert2026Months.forEach((m,i)=>e.add(new Option(m,String(i))));e.value=Array.from(e.options).some(o=>o.value===old)?old:''}
