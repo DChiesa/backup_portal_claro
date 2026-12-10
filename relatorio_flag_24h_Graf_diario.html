@@ -5,7 +5,7 @@
 <script src="./supabase.min.js"></script>
 <script src="./backup-auth-guard.js"></script>
 
-<script src="./portal-data-cache.js?v=40"></script>
+<script src="./portal-data-cache.js?v=51"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RELATÓRIO FLAG 24H GRAF DIÁRIO</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -32,7 +32,7 @@
 </style>
 
 <!-- ALTERACAO: cabecalho padrao aprovado, sem interferencia nos scripts do relatorio -->
-<link rel="stylesheet" href="./portal-report-header.css"><script src="./portal-report-header.js" defer></script></head><body>
+<link rel="stylesheet" href="./portal-report-header.css?v=51"><script src="./portal-report-header.js?v=51" defer></script></head><body>
 <div id="dashboardRoot"><header class="header"><div class="headerRow"><div class="brand"><div class="logo">Claro</div><div><h1 class="title">RELATÓRIO FLAG 24H DIÁRIO</h1><div class="creator-property-flag">Propriedade e criação: Demétrius Chiesa</div><p class="sub"></p></div></div><div class="actions"><label class="fileBtn" for="excelInput">Alimentar Excel</label><input id="excelInput" type="file" accept=".xlsx,.xls,.xlsm"><button id="btnToggleExp" class="toggleOn">Ocultar expurgados</button><button id="btnExport">Exportar PNG</button><button id="btnClear">Limpar filtros</button></div></div><div class="meta">Base atual e históricos carregados diretamente do Supabase Storage.</div><div class="flag-source"><div class="flag-source-grid"><div><label for="flagBaseSelect">BASE DISPONÍVEL NO SUPABASE</label><select id="flagBaseSelect"><option value="atual/flag_24h.xlsx">ATUAL — flag_24h.xlsx</option></select></div><button id="btnLoadBase">CARREGAR BASE</button><button id="btnRefreshBases" class="toggleOn">ATUALIZAR LISTA</button></div><div id="flagSourceStatus" class="flag-source-status"><i></i><span id="flagSourceStatusText">Inicializando...</span></div></div></header>
 <main class="wrap"><section class="panel"><div class="filters"><div><label>Cidade</label><select id="cityFilter" multiple></select></div><div><label>Data inicial</label><input id="startDate" type="date"></div><div><label>Data final</label><input id="endDate" type="date"></div><div><label>Status</label><select id="statusFilter"><option value="TODOS">Todos</option><option value="DENTRO 24H">Dentro 24H</option><option value="FORA 24H">Fora 24H</option><option value="EXPURGADA">Expurgada</option></select></div></div><div id="loadStatus" class="status">Clique em <strong>Alimentar Excel</strong> e selecione o arquivo.</div></section>
 <section class="kpis">

@@ -32,21 +32,22 @@ function applyActivePortalUser(value){const login=clean(value).split('@')[0],tar
 window.addEventListener('message',event=>{if(event.origin!==location.origin||event.data?.type!=='PORTAL_ACTIVE_USER')return;applyActivePortalUser(event.data.login);});
 function reportTarget(x){return clean(x.arquivo||x.page_path||x.pagina||x.url||'');}
 function navigate(target){if(!target)return;const u=new URL(target,location.href);const login=sessionUser();if(login)u.searchParams.set('portal_user',login.split('@')[0]);location.assign(u.href);}
+function staticMenu(){const pages=[['AT1 Histórico','dashboard_at1_historico.html'],['Diário AT1','diario_at1.html'],['Flag 24h','relatorio_flag_24h_Graf_diario.html'],['LOG Manutenção','log_manutencao.html'],['Técnico Certificado','tecnico_certificado.html']];return '<a class="claro-menu-home" href="'+esc(portalUrl())+'"><span>⌂</span><b>Página inicial</b></a><section class="claro-menu-group"><button type="button" class="claro-menu-group-title" aria-expanded="true"><span>Relatórios</span><i>⌃</i></button><div>'+pages.map(([name,file])=>'<button type="button" class="claro-menu-link'+(file.toLowerCase()===currentFile().toLowerCase()?' active':'')+'" data-target="'+esc(file)+'"><span>'+esc(name)+'</span><i>›</i></button>').join('')+'</div></section>'}
+function bindMenu(list){list.querySelectorAll('[data-target]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.target)));list.querySelectorAll('.claro-menu-group-title').forEach(b=>b.addEventListener('click',()=>{const box=b.nextElementSibling,open=!box.hidden;box.hidden=open;b.setAttribute('aria-expanded',String(!open));b.lastElementChild.textContent=open?'⌄':'⌃'}))}
 async function loadMenu(){
- const list=document.getElementById('claroMenuList');if(!list||list.dataset.loaded==='1')return;list.innerHTML='<div class="claro-menu-loading">Carregando acessos...</div>';
+ const list=document.getElementById('claroMenuList');if(!list||list.dataset.loaded==='1')return;list.innerHTML=staticMenu();bindMenu(list);
  try{
   const c=portalClient();if(!c?.rpc)throw new Error('Cliente do portal indisponível');
   const r=await c.rpc('listar_minhas_paginas_portal');if(r.error)throw r.error;
-  const pages=(r.data||[]).filter(x=>reportTarget(x));
+  const pages=(r.data||[]).filter(x=>reportTarget(x));if(!pages.length)throw Error('Lista dinamica vazia');
   const groups=new Map();pages.forEach(x=>{const key=clean(x.categoria||'manutencao').toLowerCase(),arr=groups.get(key)||[];arr.push(x);groups.set(key,arr);});
   let html='<a class="claro-menu-home" href="'+esc(portalUrl())+'"><span>⌂</span><b>Página inicial</b></a>';
   for(const [key,items] of groups){items.sort((a,b)=>clean(a.nome).localeCompare(clean(b.nome),'pt-BR'));html+='<section class="claro-menu-group"><button type="button" class="claro-menu-group-title" aria-expanded="true"><span>'+esc(CATS[key]||key)+'</span><i>⌃</i></button><div>';for(const x of items){const file=reportTarget(x),active=file.toLowerCase()===currentFile().toLowerCase();html+='<button type="button" class="claro-menu-link'+(active?' active':'')+'" data-target="'+esc(file)+'"><span>'+esc(x.nome||file.replace(/\.html?$/i,'').replace(/[_-]+/g,' '))+'</span><i>›</i></button>';}html+='</div></section>';}
   const session=(await c.auth?.getSession?.())?.data?.session,admin=/demetrius377/i.test(session?.user?.email||sessionUser());
   if(admin){const tools=[['Central de Atualização','atualizador_relatorios.html'],['Administrar Permissões','admin_permissoes.html'],['Gerenciar Relatórios','admin_relatorios.html'],['Central de Logins','Central_de_Logins.html'],['Controle de acessos','admin-acessos.html'],['Compilador de indicadores','central_de_resumos_watts.html']];html+='<section class="claro-menu-group"><button type="button" class="claro-menu-group-title" aria-expanded="false"><span>Administração</span><i>⌄</i></button><div hidden>';for(const [name,file] of tools)html+='<button type="button" class="claro-menu-link" data-target="'+file+'"><span>'+name+'</span><i>›</i></button>';html+='</div></section>';}
   list.innerHTML=html;list.dataset.loaded='1';
-  list.querySelectorAll('[data-target]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.target)));
-  list.querySelectorAll('.claro-menu-group-title').forEach(b=>b.addEventListener('click',()=>{const box=b.nextElementSibling,open=!box.hidden;box.hidden=open;b.setAttribute('aria-expanded',String(!open));b.lastElementChild.textContent=open?'⌄':'⌃';}));
- }catch(e){console.warn('[PortalMenu]',e);list.innerHTML='<a class="claro-menu-home" href="'+esc(portalUrl())+'"><span>⌂</span><b>Página inicial</b></a><p class="claro-menu-error">A lista de acessos está temporariamente indisponível. O relatório continua funcionando normalmente.</p>';}
+  bindMenu(list);
+ }catch(e){console.warn('[PortalMenu]',e);list.innerHTML=staticMenu();bindMenu(list);}
 }
 function setupMenu(shell){
  const drawer=shell.querySelector('#claroMenuDrawer'),backdrop=shell.querySelector('#claroMenuBackdrop'),openBtn=shell.querySelector('#claroMenuOpen'),closeBtn=shell.querySelector('#claroMenuClose'),search=shell.querySelector('#claroMenuSearch');let lastFocus;

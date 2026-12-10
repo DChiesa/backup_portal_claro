@@ -28,7 +28,7 @@ function removeDuplicatePortalBanners(){
     if(!mine)return;
     const candidates=[...doc.body.children].filter(el=>el!==mine&&!el.contains(mine));
     const banners=candidates.filter(el=>{const t=(el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();return t.includes('PORTAL DE INDICADORES')&&t.includes('SERVIÇOS TÉCNICOS')});
-    if(banners.length>1)banners.slice(1).forEach(el=>el.remove());
+    /* Preserve portal shell and parent banners. */
   }catch(_){/* origem diferente: nenhuma alteração no portal-pai */}
 }
 function enforceFastPortalLayout(){
@@ -38,7 +38,7 @@ function enforceFastPortalLayout(){
   document.querySelectorAll('.source').forEach(e=>e.style.setProperty('display','none','important'));
   ['fStart','fEnd'].forEach(id=>$(id)?.closest('.field')?.classList.add('date-legacy'));
   const root=$('dashboardRoot');
-  [...document.body.children].forEach(el=>{if(el===root||el.contains(root)||el.tagName==='SCRIPT'||el.id==='standaloneNav')return;const t=(el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();if(t.includes('PORTAL DE INDICADORES')&&(t.includes('SERVIÇOS TÉCNICOS')||t.includes('VOLTAR PARA O PORTAL'))){el.classList.add('portal-duplicate-hidden');el.setAttribute('aria-hidden','true')}});
+  [...document.body.children].forEach(el=>{if(el===root||el.contains(root)||el.tagName==='SCRIPT'||el.id==='standaloneNav')return;const t=(el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();if(el.id==='claroReportShell')return;});
 }
 function applySelectedMonth(value,doRender=true){if(!value)return;const [y,m]=value.split('-').map(Number);state.start=`${y}-${String(m).padStart(2,'0')}-01`;state.end=`${y}-${String(m).padStart(2,'0')}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;if($('fStart'))$('fStart').value=state.start;if($('fEnd'))$('fEnd').value=state.end;if(doRender&&state.analitico.length)render()}
 function setupMonthSelector(){
@@ -216,7 +216,7 @@ async function listFolder(folder){const result=await timeout(sb.storage.from(BUC
 function historyLabel(item){const m=item.name.match(HISTORY_RE);if(!m)return item.name;const names=['','JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];return`${names[Number(m[2])]||m[2]}/${m[1]} — ${item.name}`}
 async function refreshCatalog(loadCurrent=false){
   if(!sb||!sb.storage)throw new Error('Cliente Supabase indisponível. Reabra o relatório pelo portal.');
-  const listed=await listFolder(CURRENT_FOLDER),remote=listed.find(x=>x.name===CURRENT_NAME);
+  let listed=[];try{listed=await listFolder(CURRENT_FOLDER)}catch(e){console.warn('Listagem indisponivel; download direto sera tentado:',e)}const remote=listed.find(x=>x.name===CURRENT_NAME);
   const current={name:CURRENT_NAME,path:CURRENT_PATH,folder:CURRENT_FOLDER,kind:'current',updated:remote?.updated||''};
   currentObjectVersion=current.updated;
   state.catalog=[current];

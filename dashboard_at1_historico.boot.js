@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const BUILD='12002';
+const BUILD='12003';
 function el(id){return document.getElementById(id)}
 function status(text,kind){const s=el('status'),bar=el('statusbar');if(s)s.textContent=text;if(bar)bar.className='statusbar '+(kind||'');try{parent.postMessage({source:'portal-panel',type:kind==='err'?'error':kind==='ok'?'ok':'loading',page:'dashboard_at1_historico.html',text},location.origin)}catch(_){}}
 function diagnostics(){window.onerror=function(message,source,line,column){status('Erro V12: '+message+' · linha '+line+':'+column,'err');return false};window.addEventListener('unhandledrejection',e=>status('Falha V12: '+((e.reason&&e.reason.message)||e.reason||'sem detalhe'),'err'))}

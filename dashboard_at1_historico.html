@@ -5,7 +5,7 @@
 <script src="./supabase.min.js"></script>
 <script src="./backup-auth-guard.js"></script>
 
-<script src="./portal-data-cache.js?v=40"></script>
+<script src="./portal-data-cache.js?v=51"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
@@ -59,139 +59,14 @@
 /* V8 - CONTRATOS RECORRENTES E AGRUPAMENTO DE CODIGOS */
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.panel-head h2{margin:0}.view-actions{display:flex;gap:7px;flex-wrap:wrap}.baixa-status-actions{display:inline-flex;gap:7px;padding-left:7px;border-left:1px solid #d0d5dd}.view-actions .btn{height:32px;font-size:10px}.btn.active{background:#171717}.contract-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:10px 0 12px}.contract-card{min-height:105px;border:1px solid #e4e7ec;border-top:4px solid var(--red);border-radius:12px;background:#fff;padding:13px 14px;box-shadow:0 7px 18px #1018280d}.contract-card b{display:block;font-size:10px;color:#475467}.contract-card strong{display:block;font-size:22px;margin-top:14px}.contract-card small{display:block;color:#667085;font-size:10px;margin-top:8px}.contract-table th{background:#72080c;text-align:left}.contract-table td{text-align:left;vertical-align:top;line-height:1.35}.contract-table td.num{text-align:center}.contract-daily{min-width:1200px}.contract-daily th{background:#72080c}.contract-daily td.contract-label{text-align:left;font-weight:900;white-space:nowrap}.contract-daily details{min-width:260px}.contract-daily summary{cursor:pointer;color:#a90000;font-weight:900}.visit-detail{margin:6px 0 0;padding:7px;background:#f9fafb;border:1px solid #eaecf0;border-radius:6px;line-height:1.45}.visit-detail b{color:#344054}.mode-note{font-size:10px;color:#667085;margin-top:5px}@media(max-width:1100px){.contract-kpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){.contract-kpis{grid-template-columns:repeat(2,1fr)}}
 </style>
-<script src="./dashboard_at1_historico.boot.js?v=12002" defer></script>
-<script src="./dashboard_at1_historico.diario.js?v=12002" defer></script>
+<script src="./dashboard_at1_historico.boot.js?v=12003" defer></script>
+<script src="./dashboard_at1_historico.diario.js?v=12003" defer></script>
 
-<!-- ALTERACAO: cabecalho padrao aprovado, sem interferencia nos scripts do relatorio -->
+<link rel="stylesheet" href="./portal-report-header.css?v=51"><script src="./portal-report-header.js?v=51" defer></script>
 </head>
 <body>
 
-<script>
-(function () {
-    'use strict';
 
-    /*
-     * REMOVE SOMENTE O CABECALHO DUPLICADO DO PORTAL
-     * QUANDO O DASHBOARD ESTIVER ABERTO DENTRO DE IFRAME.
-     */
-    function removerBannerDuplicado() {
-
-        /*
-         * Se a página estiver aberta diretamente em uma nova aba,
-         * não remove nenhum cabeçalho.
-         */
-        if (window.self === window.top) {
-            return;
-        }
-
-        const elementos = Array.from(
-            document.querySelectorAll('body *')
-        );
-
-        elementos.forEach(function (elemento) {
-
-            /*
-             * Evita analisar o próprio dashboard.
-             */
-            if (
-                elemento.id === 'dashboardRoot' ||
-                elemento.closest('#dashboardRoot')
-            ) {
-                return;
-            }
-
-            const texto = (
-                elemento.textContent || ''
-            )
-                .replace(/\s+/g, ' ')
-                .trim()
-                .toUpperCase();
-
-            /*
-             * Identifica exclusivamente o banner do portal.
-             */
-            const possuiTitulo =
-                texto.includes('PORTAL DE INDICADORES');
-
-            const possuiServicos =
-                texto.includes('SERVIÇOS TÉCNICOS');
-
-            const possuiBotaoPortal =
-                texto.includes('VOLTAR PARA O PORTAL');
-
-            if (
-                possuiTitulo &&
-                (
-                    possuiServicos ||
-                    possuiBotaoPortal
-                )
-            ) {
-                let bloco = elemento;
-
-                /*
-                 * Sobe na estrutura até localizar o bloco principal
-                 * inserido diretamente dentro do BODY.
-                 */
-                while (
-                    bloco.parentElement &&
-                    bloco.parentElement !== document.body &&
-                    bloco.parentElement.id !== 'dashboardRoot'
-                ) {
-                    bloco = bloco.parentElement;
-                }
-
-                /*
-                 * Segurança: nunca remove o relatório.
-                 */
-                if (
-                    bloco &&
-                    bloco.id !== 'dashboardRoot' &&
-                    !bloco.contains(
-                        document.getElementById('dashboardRoot')
-                    )
-                ) {
-                    bloco.remove();
-                }
-            }
-        });
-    }
-
-    /*
-     * Executa assim que o HTML estiver disponível.
-     */
-    document.addEventListener(
-        'DOMContentLoaded',
-        removerBannerDuplicado
-    );
-
-    /*
-     * Observa inserções posteriores feitas pelos scripts do portal.
-     */
-    const observadorBanner = new MutationObserver(function () {
-        removerBannerDuplicado();
-    });
-
-    observadorBanner.observe(
-        document.documentElement,
-        {
-            childList: true,
-            subtree: true
-        }
-    );
-
-    /*
-     * Reforço para scripts que carregam depois.
-     */
-    window.addEventListener(
-        'load',
-        removerBannerDuplicado
-    );
-
-    setTimeout(removerBannerDuplicado, 300);
-    setTimeout(removerBannerDuplicado, 1000);
-    setTimeout(removerBannerDuplicado, 2500);
-})();
-</script>
 <div id="standaloneNav" style="display:none;background:#171717;color:#fff;padding:9px 14px;font:12px Arial;align-items:center;gap:10px"><button onclick="location.href='./index.html'" style="border:0;border-radius:7px;background:#fff;color:#d00000;font-weight:900;padding:7px 11px;cursor:pointer">← Portal</button><b>AT1 Histórico</b></div>
 <div class="app" id="dashboardRoot"><div class="topline"></div>
 <header class="header"><div class="brand"><h1>RELATÓRIO EXECUTIVO <span>AT1 / G1</span></h1><p>Base única anual carregada diretamente do Supabase Storage</p></div><div class="source" style="display:none!important"><div class="field"><label>BASE DISPONÍVEL NO SUPABASE</label><select id="sourceSelect"><option>Carregando lista...</option></select></div><button class="btn" id="loadBtn">CARREGAR</button><button class="btn secondary" id="refreshBtn">ATUALIZAR LISTA</button></div></header>
@@ -469,22 +344,6 @@
   const MESES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
 
   /* Atua somente dentro do documento do relatório. O banner e os botões do portal-pai são preservados. */
-  function ocultarBannerInterno(){
-    if(window.self===window.top)return;
-    const root=$('dashboardRoot');
-    [...document.body.children].forEach(el=>{
-      if(el===root||el.contains(root)||el.id==='standaloneNav'||el.tagName==='SCRIPT')return;
-      const txt=(el.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();
-      if(txt.includes('PORTAL DE INDICADORES')&&(txt.includes('SERVIÇOS TÉCNICOS')||txt.includes('VOLTAR PARA O PORTAL'))){
-        el.classList.add('portal-duplicate-hidden');
-        el.setAttribute('aria-hidden','true');
-      }
-    });
-    document.body.classList.remove('clv-ready');
-    document.body.style.paddingTop='0';
-    document.documentElement.style.setProperty('--clv-header-height','0px');
-  }
-
   function isoLocal(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function preencherMeses(){
     const sel=$('fMonth'); if(!sel||sel.options.length)return;
@@ -508,11 +367,11 @@
     const ym=a.value.slice(0,7); if([...sel.options].some(o=>o.value===ym))sel.value=ym;
   }
   function iniciar(){
-    ocultarBannerInterno(); preencherMeses();
+    preencherMeses();
     $('fMonth')?.addEventListener('change',e=>aplicarMes(e.target.value,true));
     $('clearBtn')?.addEventListener('click',()=>setTimeout(()=>{const sel=$('fMonth');if(sel)aplicarMes(sel.value,true)},0));
-    new MutationObserver(()=>{ocultarBannerInterno();sincronizarMesPelasDatas()}).observe(document.body,{childList:true,subtree:true});
-    [100,400,1000,2500].forEach(ms=>setTimeout(()=>{ocultarBannerInterno();sincronizarMesPelasDatas()},ms));
+    new MutationObserver(()=>{sincronizarMesPelasDatas()}).observe(document.body,{childList:true,subtree:true});
+    [100,400,1000,2500].forEach(ms=>setTimeout(()=>{sincronizarMesPelasDatas()},ms));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
 })();
