@@ -7,10 +7,10 @@ const fmtInt=v=>Number(v||0).toLocaleString('pt-BR');
 const fmtPct=(v,d=2)=>Number(v||0).toFixed(d).replace('.',',')+'%';
 const SUPABASE_URL='https://losklyhtdahljgpvscqk.supabase.co';
 const SUPABASE_KEY='sb_publishable_cW8Ol7vL0b5OmA3y7ND48A_anc7bUAp';
-const BUCKET='bases-tecnico';
-const CURRENT_FOLDER='atual';
+const BUCKET='atual';
+const CURRENT_FOLDER='';
 const CURRENT_NAME='analitico_unificado.xlsx';
-const CURRENT_PATH=CURRENT_FOLDER+'/'+CURRENT_NAME;
+const CURRENT_PATH=CURRENT_NAME;
 const HISTORY_FOLDER='historico';
 const HISTORY_RE=/^dashboard_at1_historico_(\d{4})\.(\d{2})\.xlsx$/i;
 const REFRESH_MS=5*60*1000;
@@ -212,7 +212,7 @@ function render(){
   const gap=at1-meta*100,tn=top(rows,node,executed,p,1,isAT1)[0],tb=top(rows,baixa,rowDate,p,1)[0],mode=monthOpen?'projetado pelo acumulado diário':'oficial da aba histórico';$('insights').innerHTML=`<ul><li>AT1 ${mode}: <b>${fmtPct(at1)}</b>; meta: <b>${fmtPct(meta*100,1)}</b>; diferença: <b>${fmtPct(Math.abs(gap))} p.p. ${gap>0?'acima':'abaixo'}</b>.</li><li>G1 ${mode}: <b>${fmtPct(g1p)}</b>. Base mensal: <b>${fmtInt(base)}</b>.</li><li>Arquivo: <b>${esc(state.file)}</b>.</li><li>Top NODE: <b>${esc(tn?.label||'-')}</b>. Top código de baixa: <b>${esc(tb?.label||'-')}</b>.</li></ul>`;
 }
 function createClient(){if(!window.supabase?.createClient)throw new Error('Biblioteca Supabase não carregou.');return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
-async function listFolder(folder){const result=await timeout(sb.storage.from(BUCKET).list(folder,{limit:1000,offset:0,sortBy:{column:'name',order:'asc'}}),15000,'listagem de '+folder);if(result.error)throw result.error;return(result.data||[]).filter(x=>x.id!==null&&/\.xlsx?$/i.test(x.name)).map(x=>({name:x.name,path:folder+'/'+x.name,folder,updated:x.updated_at||x.created_at||''}))}
+async function listFolder(folder){const result=await timeout(sb.storage.from(BUCKET).list(folder||'',{limit:1000,offset:0,sortBy:{column:'name',order:'asc'}}),15000,'listagem de '+folder);if(result.error)throw result.error;return(result.data||[]).filter(x=>x.id!==null&&/\.xlsx?$/i.test(x.name)).map(x=>({name:x.name,path:folder?folder+'/'+x.name:x.name,folder,updated:x.updated_at||x.created_at||''}))}
 function historyLabel(item){const m=item.name.match(HISTORY_RE);if(!m)return item.name;const names=['','JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];return`${names[Number(m[2])]||m[2]}/${m[1]} — ${item.name}`}
 async function refreshCatalog(loadCurrent=false){
   if(!sb||!sb.storage)throw new Error('Cliente Supabase indisponível. Reabra o relatório pelo portal.');
@@ -222,7 +222,7 @@ async function refreshCatalog(loadCurrent=false){
   state.catalog=[current];
   const select=$('sourceSelect');
   if(select){select.innerHTML='';select.add(new Option('BASE ÚNICA — '+CURRENT_PATH,CURRENT_PATH));select.value=CURRENT_PATH;}
-  setStatus('Base única confirmada: '+CURRENT_PATH,'ok');
+  setStatus(remote?'Arquivo localizado: '+CURRENT_PATH:'Verificando acesso ao arquivo: '+CURRENT_PATH,remote?'ok':'');
   if(loadCurrent)await loadPath(CURRENT_PATH,'current');
   return{current,history:[]}
 }
