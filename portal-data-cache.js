@@ -38,7 +38,17 @@ async function cachedFetch(input,init={}){
  })();
  pending.set(key,job);try{return(await job).clone()}finally{pending.delete(key)}
 }
-window.fetch=nativeFetch; // V5: evita que o cache antigo de 1 hora intercepte downloads validados
+window.fetch=function(input,init){
+    const force=new URLSearchParams(location.search).has('at1_force_refresh');
+    if(force){
+      const req=input instanceof Request?new Request(input,init):new Request(input,init);
+      if(req.method==='GET' && /\.supabase\.co\/storage\/v1\/object\//i.test(req.url) && /\/diario_at1\.xlsx(?:\?|$)/i.test(req.url)){
+        const url=new URL(req.url);url.searchParams.set('_portal_fresh',String(Date.now()));
+        return nativeFetch(new Request(url.href,req),{cache:'no-store'});
+      }
+    }
+    return nativeFetch(input,init);
+  };
 window.PortalDataCache={version:VERSION,async clear(){await Promise.all([CACHE,...OLD_CACHES].map(x=>caches.delete(x)));meta={};save()},async status(){const cache=await caches.open(CACHE),keys=await cache.keys();return{version:VERSION,items:keys.length,metadata:Object.keys(meta).length,recheckMs:RECHECK_MS,recheckMinutes:RECHECK_MS/60000}},async remove(url){const key=keyFor(url),cache=await caches.open(CACHE);await cache.delete(key,{ignoreVary:true});delete meta[key];save()}};
 OLD_CACHES.forEach(x=>caches.delete(x).catch(()=>{}));
 })();
@@ -55,14 +65,14 @@ async function blobFromCache(k){try{return (await (await caches.open(CACHE)).mat
 async function cachePut(k,blob){try{await (await caches.open(CACHE)).put(k,new Response(blob));return true}catch(e){console.warn('[WorkbookCache] Cache indisponivel:',e);return false}}
 function versionOf(d){if(!d)return '';return [d.updated_at||d.updatedAt||'',d.id||'',d.etag||d.eTag||d.metadata?.eTag||'',d.size||d.metadata?.size||'',d.last_modified||d.lastModified||''].join('|')}
 async function probe(sb,bucket,path){const {data,error}=await sb.storage.from(bucket).info(path);if(error)throw error;const v=versionOf(data);if(!v.replace(/\|/g,''))throw Error('Metadados de versao vazios');return v}
-async function load(sb,bucket,path,options={}){const k=key(bucket,path);if(pending.has(k))return pending.get(k).then(async r=>({...r,buffer:r.buffer.slice(0)}));
+async function load(sb,bucket,path,options={}){const force=!!options.force || (bucket==='atual'&&path==='diario_at1.xlsx'&&new URLSearchParams(location.search).has('at1_force_refresh'));const k=key(bucket,path);if(pending.has(k))return pending.get(k).then(async r=>({...r,buffer:r.buffer.slice(0)}));
 const job=(async()=>{const old=read(k),now=Date.now(),cached=await blobFromCache(requestKey(bucket,path));let version='',verified=false,probeError=null;
 if(false){version=old?.version||'';verified=true}
 else try{version=await probe(sb,bucket,path);verified=true}catch(e){probeError=e;console.warn('[WorkbookCache] Consulta de metadados falhou; tentando download direto:',e)}
-if(cached&&verified&&old?.version===version&&!options.force){save(k,{version,checkedAt:now});return {buffer:await cached.arrayBuffer(),fromCache:true,stale:false,version}}
+if(cached&&verified&&old?.version===version&&!force){save(k,{version,checkedAt:now});return {buffer:await cached.arrayBuffer(),fromCache:true,stale:false,version}}
 // If metadata cannot be consulted, attempt a real download rather than claiming the file is missing.
 try{const {data,error}=await sb.storage.from(bucket).download(path);if(error)throw error;const blob=data instanceof Blob?data:new Blob([data]);if(blob.size<4)throw Error('Excel vazio');await cachePut(requestKey(bucket,path),blob);save(k,{version:verified?version:'unverified-'+now,checkedAt:verified?now:0});return {buffer:await blob.arrayBuffer(),fromCache:false,stale:!verified,version:verified?version:'',warning:probeError?.message||''}}
-catch(error){if(cached)return {buffer:await cached.arrayBuffer(),fromCache:true,stale:true,version:old?.version||'',error:error.message};throw error}
+catch(error){if(cached&&!force)return {buffer:await cached.arrayBuffer(),fromCache:true,stale:true,version:old?.version||'',error:error.message};throw error}
 })();pending.set(k,job);try{return await job}finally{pending.delete(k)}}
 window.PortalWorkbookCache={load,checkIntervalMs:CHECK,async invalidate(bucket,path){localStorage.removeItem(key(bucket,path));try{await (await caches.open(CACHE)).delete(requestKey(bucket,path))}catch(_){}}};
 })();
