@@ -3,202 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Loading Técnico</title>
+<title>Loading Técnico | Portal de Indicadores</title>
 <style>
-  :root {
-    --claro-red: #e30613;
-    --claro-red-dark: #b9000b;
-    --navy: #15253b;
-    --muted: #667085;
-    --panel: rgba(255,255,255,.96);
-  }
-
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    font-family: Inter, Arial, Helvetica, sans-serif;
-    background: linear-gradient(135deg, #f4f6f9 0%, #ffffff 50%, #f4f6f9 100%);
-    color: var(--navy);
-  }
-
-  /* Overlay pronto para ser usado no portal */
-  #portalLoading {
-    position: fixed;
-    inset: 0;
-    z-index: 999999;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    background:
-      radial-gradient(circle at 50% 35%, rgba(227,6,19,.10), transparent 34%),
-      rgba(246,248,251,.96);
-    backdrop-filter: blur(7px);
-    transition: opacity .35s ease, visibility .35s ease;
-  }
-
-  #portalLoading.is-hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .loading-card {
-    width: min(520px, 94vw);
-    padding: 34px 28px 28px;
-    border: 1px solid rgba(21,37,59,.08);
-    border-radius: 24px;
-    background: var(--panel);
-    box-shadow: 0 24px 70px rgba(21,37,59,.16);
-    text-align: center;
-    overflow: hidden;
-  }
-
-  .brand-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 18px;
-    padding: 8px 13px;
-    border-radius: 999px;
-    background: #fff0f1;
-    color: var(--claro-red);
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-  }
-
-  .brand-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--claro-red);
-    box-shadow: 0 0 0 5px rgba(227,6,19,.12);
-  }
-
-  .scene {
-    position: relative;
-    height: 205px;
-    margin: 0 auto 8px;
-    overflow: hidden;
-  }
-
-  .track {
-    position: absolute;
-    left: 4%;
-    right: 4%;
-    bottom: 34px;
-    height: 3px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, transparent, #c7cdd6 15%, #c7cdd6 85%, transparent);
-  }
-
-  .track::after {
-    content: "";
-    position: absolute;
-    inset: -1px auto -1px 0;
-    width: 38%;
-    border-radius: inherit;
-    background: var(--claro-red);
-    animation: progress 2.2s ease-in-out infinite;
-  }
-
-  .technician {
-    position: absolute;
-    left: 50%;
-    bottom: 34px;
-    width: 174px;
-    height: 150px;
-    transform: translateX(-50%);
-    animation: bodyBounce .48s ease-in-out infinite alternate;
-    filter: drop-shadow(0 12px 9px rgba(21,37,59,.16));
-  }
-
-  .ladder-group {
-    transform-origin: 84px 52px;
-    animation: ladderSway .96s ease-in-out infinite alternate;
-  }
-
-  .arm-front { transform-origin: 91px 71px; animation: armWalk .96s ease-in-out infinite alternate; }
-  .arm-back  { transform-origin: 70px 70px; animation: armWalk .96s ease-in-out infinite alternate-reverse; }
-  .leg-front { transform-origin: 83px 105px; animation: legWalk .96s ease-in-out infinite alternate; }
-  .leg-back  { transform-origin: 67px 105px; animation: legWalk .96s ease-in-out infinite alternate-reverse; }
-
-  .shadow {
-    position: absolute;
-    left: 50%;
-    bottom: 27px;
-    width: 105px;
-    height: 13px;
-    border-radius: 50%;
-    background: rgba(21,37,59,.14);
-    transform: translateX(-50%);
-    animation: shadowPulse .48s ease-in-out infinite alternate;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(22px, 5vw, 30px);
-    line-height: 1.15;
-    color: var(--navy);
-  }
-
-  .status {
-    min-height: 24px;
-    margin: 10px 0 18px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-
-  .dots span {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin: 0 2px;
-    border-radius: 50%;
-    background: var(--claro-red);
-    animation: dot 1.1s ease-in-out infinite;
-  }
-  .dots span:nth-child(2) { animation-delay: .15s; }
-  .dots span:nth-child(3) { animation-delay: .30s; }
-
-  .hint {
-    margin: 0;
-    color: #98a2b3;
-    font-size: 11px;
-  }
-
-  
-  @keyframes bodyBounce { to { transform: translateX(-50%) translateY(-5px); } }
-  @keyframes shadowPulse { to { width: 88px; opacity: .65; } }
-  @keyframes ladderSway { from { transform: rotate(-2deg); } to { transform: rotate(2.2deg); } }
-  @keyframes armWalk { from { transform: rotate(-11deg); } to { transform: rotate(12deg); } }
-  @keyframes legWalk { from { transform: rotate(-14deg); } to { transform: rotate(15deg); } }
-  @keyframes progress { 0% { left: -40%; } 55% { width: 56%; } 100% { left: 105%; width: 24%; } }
-  @keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-5px); opacity: 1; } }
-
-  @media (max-width: 480px) {
-    .loading-card { padding: 28px 18px 24px; border-radius: 20px; }
-    .scene { height: 188px; }
-    .technician { width: 158px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 1.8s !important; animation-iteration-count: infinite !important; }
-  }
+/* Componente isolado: evita interferir nos estilos do portal. */
+#portalLoading, #portalLoading * { box-sizing: border-box; }
+#portalLoading { --pl-red:#e30613; --pl-dark:#15253b; --pl-muted:#667085; position:fixed; inset:0; z-index:999999; display:grid; place-items:center; padding:20px; font-family:Inter,Arial,Helvetica,sans-serif; color:var(--pl-dark); background:rgba(245,247,250,.96); backdrop-filter:blur(8px); transition:opacity .3s ease,visibility .3s ease; }
+#portalLoading.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+#portalLoading .pl-card { width:min(510px,100%); overflow:hidden; border-radius:22px; background:#fff; box-shadow:0 22px 75px rgba(21,37,59,.16); border:1px solid #e9edf2; }
+#portalLoading .pl-top { height:9px; background:linear-gradient(90deg,#b9000b,#e30613 55%,#ff5b64); }
+#portalLoading .pl-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:22px 28px 0; }
+#portalLoading .pl-logo { display:inline-flex; align-items:center; font-size:26px; font-weight:900; letter-spacing:-1.7px; font-style:italic; color:var(--pl-red); }
+#portalLoading .pl-tag { padding:7px 11px; border-radius:20px; background:#fff0f1; color:#b9000b; font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+#portalLoading .pl-body { padding:4px 30px 28px; text-align:center; }
+#portalLoading .pl-scene { position:relative; height:180px; max-width:330px; margin:0 auto 5px; overflow:hidden; }
+#portalLoading .pl-orbit { position:absolute; width:178px; height:178px; left:50%; top:0; transform:translateX(-50%); border-radius:50%; background:radial-gradient(circle,#fff0f1 0%,#fff6f6 60%,transparent 72%); }
+#portalLoading .pl-track { position:absolute; bottom:25px; left:6%; right:6%; height:3px; border-radius:99px; background:#dce2e9; }
+#portalLoading .pl-track:after { content:""; position:absolute; top:0; bottom:0; width:36%; background:var(--pl-red); border-radius:99px; animation:pl-track 2s ease-in-out infinite; }
+#portalLoading .pl-shadow { position:absolute; bottom:17px; left:50%; transform:translateX(-50%); width:90px; height:12px; background:rgba(21,37,59,.12); border-radius:50%; animation:pl-shadow .55s alternate infinite; }
+#portalLoading .technician { position:absolute; bottom:25px; left:50%; width:165px; height:143px; transform:translateX(-50%); filter:drop-shadow(0 8px 6px rgba(21,37,59,.12)); animation:pl-bounce .55s ease-in-out alternate infinite; }
+#portalLoading .ladder-group { transform-origin:84px 52px; animation:pl-sway 1s ease-in-out alternate infinite; }
+#portalLoading .arm-front, #portalLoading .arm-back { transform-origin:80px 75px; animation:pl-limb 1s ease-in-out alternate infinite; }
+#portalLoading .arm-back { animation-direction:alternate-reverse; }
+#portalLoading .leg-front, #portalLoading .leg-back { transform-origin:75px 105px; animation:pl-limb 1s ease-in-out alternate infinite; }
+#portalLoading .leg-back { animation-direction:alternate-reverse; }
+#portalLoading .pl-kicker { margin:0 0 8px; color:var(--pl-red); font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+#portalLoading .pl-title { margin:0; color:var(--pl-dark); font-size:clamp(23px,5vw,29px); line-height:1.18; font-weight:800; }
+#portalLoading .pl-message { min-height:21px; margin:12px 0 22px; color:var(--pl-muted); font-size:14px; line-height:1.5; }
+#portalLoading .pl-progress { height:7px; overflow:hidden; background:#f0f2f5; border-radius:99px; }
+#portalLoading .pl-progress::after { content:""; display:block; height:100%; width:35%; border-radius:99px; background:linear-gradient(90deg,#ff7078,var(--pl-red)); animation:pl-progress 1.7s ease-in-out infinite; }
+#portalLoading .pl-foot { display:flex; justify-content:space-between; gap:12px; margin-top:12px; color:#8993a2; font-size:11px; }
+#portalLoading .pl-live { display:inline-flex; align-items:center; gap:6px; color:#576477; }
+#portalLoading .pl-live:before { content:""; width:7px; height:7px; border-radius:50%; background:#20a46b; box-shadow:0 0 0 3px #e6f7ee; }
+@keyframes pl-bounce { to { transform:translateX(-50%) translateY(-5px); } }
+@keyframes pl-sway { from { transform:rotate(-2deg); } to { transform:rotate(2deg); } }
+@keyframes pl-limb { from { transform:rotate(-9deg); } to { transform:rotate(10deg); } }
+@keyframes pl-shadow { to { width:76px; opacity:.6; } }
+@keyframes pl-track { from { left:-40%; } to { left:105%; } }
+@keyframes pl-progress { 0% { transform:translateX(-110%); } 100% { transform:translateX(390%); } }
+@media(max-width:420px) { #portalLoading .pl-header { padding:18px 20px 0; } #portalLoading .pl-body { padding:0 20px 23px; } #portalLoading .pl-scene { height:160px; } #portalLoading .technician { width:148px; height:130px; } #portalLoading .pl-foot { flex-wrap:wrap; } }
+@media(prefers-reduced-motion:reduce) { #portalLoading *, #portalLoading *::after { animation:none!important; transition:none!important; } #portalLoading .pl-progress::after { width:100%; opacity:.55; } }
+/* Apenas a página de demonstração; não é necessário copiar para o portal. */
+.pl-demo { padding:30px 18px; font:14px Arial,sans-serif; color:#15253b; text-align:center; }
+.pl-demo button { padding:12px 20px; border:0; border-radius:9px; background:#e30613; color:#fff; font-weight:700; cursor:pointer; }
 </style>
 </head>
 <body>
-
-<div id="portalLoading" role="status" aria-live="polite" aria-label="Portal carregando">
-  <section class="loading-card">
-    <div class="brand-pill"><span class="brand-dot"></span> Equipe técnica</div>
-
-    <div class="scene" aria-hidden="true">
-      <div class="shadow"></div>
-      <div class="track"></div>
-
-      <svg class="technician" viewBox="0 0 174 150" xmlns="http://www.w3.org/2000/svg">
+<!-- INTEGRAÇÃO: copiar o CSS #portalLoading, o bloco abaixo e o script para o HTML principal do portal. -->
+<div id="portalLoading" role="status" aria-live="polite" aria-label="Carregando portal" aria-busy="true">
+  <section class="pl-card" aria-labelledby="plTitle">
+    <div class="pl-top"></div>
+    <div class="pl-header"><span class="pl-logo" aria-label="Claro">claro</span><span class="pl-tag">Portal de indicadores</span></div>
+    <div class="pl-body">
+      <div class="pl-scene" aria-hidden="true"><div class="pl-orbit"></div><div class="pl-shadow"></div><div class="pl-track"></div>
+<svg class="technician" viewBox="0 0 174 150" xmlns="http://www.w3.org/2000/svg">
         <!-- escada no ombro -->
         <g class="ladder-group" fill="none" stroke="#7d8794" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M13 28 L149 64"/>
@@ -241,41 +98,46 @@
           <circle cx="122" cy="52" r="6" fill="#f0b58c"/>
         </g>
       </svg>
+      </div>
+      <p class="pl-kicker">Equipe técnica</p>
+      <h1 class="pl-title" id="plTitle">Preparando seu portal</h1>
+      <p class="pl-message" id="loadingMessage">Carregando informações...</p>
+      <div class="pl-progress" aria-hidden="true"></div>
+      <div class="pl-foot"><span class="pl-live">Processando dados</span><span>Certificado de propriedade: Demétrius Chiesa</span></div>
     </div>
-
-    <h1>Preparando seu portal</h1>
-    <p class="status" id="loadingMessage">Carregando informações <span class="dots"><span></span><span></span><span></span></span></p>
-    <p class="hint">Aguarde enquanto o técnico organiza tudo por aqui.</p>
   </section>
 </div>
-
-<!-- Controle de demonstração. Pode ser removido ao integrar. -->
-<div class="demo-controls">
-  <button type="button" onclick="showLoading('Atualizando os indicadores')">Testar loading</button>
-</div>
-
+<!-- Demonstração isolada. Remover este bloco ao incorporar no portal. -->
+<div class="pl-demo"><p>Prévia do componente de carregamento.</p><button type="button" id="plDemoButton">Testar loading</button></div>
 <script>
-  const loading = document.getElementById('portalLoading');
-  const loadingMessage = document.getElementById('loadingMessage');
-
-  function showLoading(message = 'Carregando informações') {
-    loadingMessage.innerHTML = `${message} <span class="dots"><span></span><span></span><span></span></span>`;
-    loading.classList.remove('is-hidden');
+(function () {
+  'use strict';
+  const overlay = document.getElementById('portalLoading');
+  const messageEl = document.getElementById('loadingMessage');
+  let demoTimer;
+  function showPortalLoading(message) {
+    clearTimeout(demoTimer);
+    messageEl.textContent = typeof message === 'string' && message.trim() ? message : 'Carregando informações...';
+    overlay.classList.remove('is-hidden');
+    overlay.setAttribute('aria-busy', 'true');
   }
-
-  function hideLoading() {
-    loading.classList.add('is-hidden');
+  function hidePortalLoading() {
+    clearTimeout(demoTimer);
+    overlay.classList.add('is-hidden');
+    overlay.setAttribute('aria-busy', 'false');
   }
-
-  // Demonstração: esconde após 4 segundos.
-  // No portal, remova este bloco e execute hideLoading() quando os dados terminarem de carregar.
-  window.addEventListener('load', () => {
-    setTimeout(hideLoading, 1500);
-  });
-
-  // Disponibiliza as funções para qualquer script do portal.
-  window.showPortalLoading = showLoading;
-  window.hidePortalLoading = hideLoading;
+  window.showPortalLoading = showPortalLoading;
+  window.hidePortalLoading = hidePortalLoading;
+  // Somente na prévia: simula carregamento. No portal, remover o bloco DEMO abaixo.
+  /* DEMO INICIO */
+  const demoButton = document.getElementById('plDemoButton');
+  function demo() { showPortalLoading('Atualizando os indicadores...'); demoTimer = setTimeout(hidePortalLoading, 2600); }
+  demoButton.addEventListener('click', demo);
+  demo();
+  /* DEMO FIM */
+  // No portal, chame showPortalLoading() antes da consulta e hidePortalLoading()
+  // no finally da Promise que realmente carrega os dados. Nunca use timer para isso.
+})();
 </script>
 </body>
 </html>
