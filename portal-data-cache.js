@@ -64,15 +64,55 @@ function requestKey(bucket,path){return new URL('/__portal_wb_v5__/'+encodeURICo
 async function blobFromCache(k){try{return (await (await caches.open(CACHE)).match(k))?.blob()||null}catch{return null}}
 async function cachePut(k,blob){try{await (await caches.open(CACHE)).put(k,new Response(blob));return true}catch(e){console.warn('[WorkbookCache] Cache indisponivel:',e);return false}}
 function versionOf(d){if(!d)return '';return [d.updated_at||d.updatedAt||'',d.id||'',d.etag||d.eTag||d.metadata?.eTag||'',d.size||d.metadata?.size||'',d.last_modified||d.lastModified||''].join('|')}
-async function probe(sb,bucket,path){const {data,error}=await sb.storage.from(bucket).info(path);if(error)throw error;const v=versionOf(data);if(!v.replace(/\|/g,''))throw Error('Metadados de versao vazios');return v}
-async function load(sb,bucket,path,options={}){const force=!!options.force || (bucket==='atual'&&path==='diario_at1.xlsx'&&new URLSearchParams(location.search).has('at1_force_refresh'));const k=key(bucket,path);if(pending.has(k))return pending.get(k).then(async r=>({...r,buffer:r.buffer.slice(0)}));
-const job=(async()=>{const old=read(k),now=Date.now(),cached=await blobFromCache(requestKey(bucket,path));let version='',verified=false,probeError=null;
-if(false){version=old?.version||'';verified=true}
-else try{version=await probe(sb,bucket,path);verified=true}catch(e){probeError=e;console.warn('[WorkbookCache] Consulta de metadados falhou; tentando download direto:',e)}
-if(cached&&verified&&old?.version===version&&!force){save(k,{version,checkedAt:now});return {buffer:await cached.arrayBuffer(),fromCache:true,stale:false,version}}
-// If metadata cannot be consulted, attempt a real download rather than claiming the file is missing.
-try{const {data,error}=await sb.storage.from(bucket).download(path);if(error)throw error;const blob=data instanceof Blob?data:new Blob([data]);if(blob.size<4)throw Error('Excel vazio');await cachePut(requestKey(bucket,path),blob);save(k,{version:verified?version:'unverified-'+now,checkedAt:verified?now:0});return {buffer:await blob.arrayBuffer(),fromCache:false,stale:!verified,version:verified?version:'',warning:probeError?.message||''}}
-catch(error){if(cached&&!force)return {buffer:await cached.arrayBuffer(),fromCache:true,stale:true,version:old?.version||'',error:error.message};throw error}
-})();pending.set(k,job);try{return await job}finally{pending.delete(k)}}
+async function probe(sb,bucket,path){
+  // Prefer object metadata. If unavailable, fall back to the folder listing.
+  let firstError;
+  try {
+    const {data,error}=await sb.storage.from(bucket).info(path);
+    if(error)throw error;
+    const v=versionOf(data);
+    if(v.replace(/\|/g,''))return v;
+    throw new Error('Metadados de versao vazios');
+  } catch(e){firstError=e}
+  const parts=path.split('/'),name=parts.pop(),folder=parts.join('/');
+  try {
+    const {data,error}=await sb.storage.from(bucket).list(folder,{limit:1000,search:name});
+    if(error)throw error;
+    const item=(data||[]).find(x=>x.name===name);
+    if(!item)throw new Error('Arquivo nao encontrado na listagem');
+    const v=versionOf(item);
+    if(!v.replace(/\|/g,''))throw new Error('Metadados de versao vazios na listagem');
+    return v;
+  } catch(e){throw new Error('Falha ao consultar versao remota: '+firstError.message+' / '+e.message)}
+}
+async function load(sb,bucket,path,options={}){
+  const force=!!options.force || (bucket==='atual'&&path==='diario_at1.xlsx'&&new URLSearchParams(location.search).has('at1_force_refresh'));
+  const k=key(bucket,path),pendingKey=k+(force?':force':':normal');
+  if(pending.has(pendingKey))return pending.get(pendingKey).then(r=>({...r,buffer:r.buffer.slice(0)}));
+  const job=(async()=>{
+    const old=read(k),now=Date.now(),cached=force?null:await blobFromCache(requestKey(bucket,path));
+    let version='',verified=false,probeError=null;
+    try{version=await probe(sb,bucket,path);verified=true}
+    catch(e){probeError=e;console.warn('[WorkbookCache] Versao remota indisponivel; tentando download:',e)}
+    if(cached&&verified&&old?.version===version){
+      save(k,{...old,version,checkedAt:now});
+      return {buffer:await cached.arrayBuffer(),fromCache:true,stale:false,version};
+    }
+    try{
+      const {data,error}=await sb.storage.from(bucket).download(path);
+      if(error)throw error;
+      const blob=data instanceof Blob?data:new Blob([data]);
+      if(blob.size<4)throw new Error('Excel vazio');
+      await cachePut(requestKey(bucket,path),blob);
+      save(k,{version:verified?version:'unverified-'+now,checkedAt:verified?now:0,savedAt:now});
+      return {buffer:await blob.arrayBuffer(),fromCache:false,stale:!verified,version:verified?version:'',warning:probeError?.message||''};
+    }catch(error){
+      if(cached&&!force)return {buffer:await cached.arrayBuffer(),fromCache:true,stale:true,version:old?.version||'',error:error.message};
+      throw error;
+    }
+  })();
+  pending.set(pendingKey,job);
+  try{return await job}finally{pending.delete(pendingKey)}
+}
 window.PortalWorkbookCache={load,checkIntervalMs:CHECK,async invalidate(bucket,path){localStorage.removeItem(key(bucket,path));try{await (await caches.open(CACHE)).delete(requestKey(bucket,path))}catch(_){}}};
 })();
