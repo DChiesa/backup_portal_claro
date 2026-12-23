@@ -122,10 +122,10 @@ charts.daily=new Chart($('chartDaily'),{
   data:{
     labels:mi.labels.map(x=>x.replace(/^0/,'')),
     datasets:[
-      {label:'NO PRAZO',data:i,backgroundColor:ctx=>grad(ctx,'#B9E66A','#63A81D'),borderColor:'#5A9218',borderWidth:1,borderRadius:2,barPercentage:1,categoryPercentage:.94,maxBarThickness:18,datalabels:{anchor:'center',align:'center',offset:0,clamp:true,color:'#FFFFFF',textStrokeColor:'rgba(0,0,0,.45)',textStrokeWidth:2,formatter:v=>v?fmt(v):'',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:10}}},
-      {label:'FORA PRAZO',data:o,backgroundColor:ctx=>grad(ctx,'#F25A5A','#B40000'),borderColor:'#9D0000',borderWidth:1,borderRadius:2,barPercentage:1,categoryPercentage:.94,maxBarThickness:18,datalabels:{anchor:'center',align:'center',offset:0,clamp:true,color:'#FFFFFF',textStrokeColor:'rgba(0,0,0,.45)',textStrokeWidth:2,formatter:v=>v?fmt(v):'',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:10}}},
-      {label:'EXPURGADA',data:e,hidden:!showExpurgados,backgroundColor:'#9CA3AF',borderColor:'#6B7280',borderWidth:1,borderRadius:2,barPercentage:1,categoryPercentage:.94,maxBarThickness:18,datalabels:{anchor:'center',align:'center',offset:0,clamp:true,color:'#FFFFFF',textStrokeColor:'rgba(0,0,0,.45)',textStrokeWidth:2,formatter:v=>v?fmt(v):'',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:10}}},
-      {label:'% PROJEÇÃO DIÁRIA',type:'line',data:p,yAxisID:'y1',borderColor:'#FF7F27',backgroundColor:'#FF7F27',borderDash:[5,4],tension:.35,pointRadius:0,pointHoverRadius:3,borderWidth:2,datalabels:{display:c=>c.raw!==null,formatter:v=>pct(v),align:'top',anchor:'end',offset:2,clamp:true,clip:false,color:'#111',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:9}}},
+      {label:'NO PRAZO',data:i,backgroundColor:ctx=>grad(ctx,'#B9E66A','#63A81D'),borderColor:'#5A9218',borderWidth:1,borderRadius:2,barPercentage:1,categoryPercentage:.94,maxBarThickness:18,datalabels:{anchor:'center',align:'center',offset:0,clamp:true,color:'#FFFFFF',textStrokeColor:'rgba(0,0,0,.45)',textStrokeWidth:2,formatter:v=>v?fmt(v):'',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:11}}},
+      {label:'FORA PRAZO',data:o,backgroundColor:ctx=>grad(ctx,'#F25A5A','#B40000'),borderColor:'#9D0000',borderWidth:1,borderRadius:2,barPercentage:1,categoryPercentage:.94,maxBarThickness:18,datalabels:{anchor:'center',align:'center',offset:0,clamp:true,color:'#FFFFFF',textStrokeColor:'rgba(0,0,0,.45)',textStrokeWidth:2,formatter:v=>v?fmt(v):'',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:11}}},
+      {label:'EXPURGADA',data:e,hidden:!showExpurgados,backgroundColor:'#9CA3AF',borderColor:'#6B7280',borderWidth:1,borderRadius:2,barPercentage:1,categoryPercentage:.94,maxBarThickness:18,datalabels:{anchor:'center',align:'center',offset:0,clamp:true,color:'#FFFFFF',textStrokeColor:'rgba(0,0,0,.45)',textStrokeWidth:2,formatter:v=>v?fmt(v):'',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:11}}},
+      {label:'% PROJEÇÃO DIÁRIA',type:'line',data:p,yAxisID:'y1',borderColor:'#FF7F27',backgroundColor:'#FF7F27',borderDash:[5,4],tension:.35,pointRadius:0,pointHoverRadius:3,borderWidth:2,datalabels:{display:c=>c.raw!==null,formatter:v=>pct(v),align:'top',anchor:'end',offset:2,clamp:true,clip:false,color:'#111',backgroundColor:null,borderWidth:0,padding:0,font:{weight:'900',size:10}}},
       {label:'META 88%',type:'line',data:mi.keys.map(()=>META),yAxisID:'y1',borderColor:'#7FA943',backgroundColor:'#7FA943',borderWidth:2,pointRadius:0,datalabels:{display:false}}
     ]
   },
@@ -134,13 +134,13 @@ charts.daily=new Chart($('chartDaily'),{
     layout:{padding:{top:20,right:6,bottom:0,left:4}},
     interaction:{mode:'index',intersect:false},
     plugins:{
-      legend:{position:'bottom',labels:{boxWidth:12,boxHeight:8,padding:10,font:{size:10}}},
+      legend:{position:'bottom',labels:{boxWidth:12,boxHeight:8,padding:10,font:{size:11}}},
       tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y1'?`${c.dataset.label}: ${pct1(c.raw)}`:`${c.dataset.label}: ${fmt(c.raw)}`}},
-      datalabels:{font:{weight:'900',size:9}}
+      datalabels:{font:{weight:'900',size:11}}
     },
     scales:{
-      x:{offset:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:0,minRotation:0,font:{size:8},padding:2}},
-      y:{beginAtZero:true,grace:'12%',ticks:{precision:0,font:{size:9},padding:3},grid:{color:'rgba(0,0,0,.08)',drawTicks:false},border:{display:false}},
+      x:{offset:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:0,minRotation:0,font:{size:11,weight:'bold'},padding:3}},
+      y:{beginAtZero:true,grace:'12%',ticks:{precision:0,font:{size:11,weight:'bold'},padding:3},grid:{color:'rgba(0,0,0,.08)',drawTicks:false},border:{display:false}},
       y1:{position:'right',min:0,max:105,display:false,grid:{drawOnChartArea:false},border:{display:false}}
     }
   }
@@ -166,9 +166,12 @@ const FLAG_MONTHS=['','JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JUL
 let flagSb=null,flagBusy=false;
 function flagStatus(text,type='loading'){let box=$('flagSourceStatus'),label=$('flagSourceStatusText');if(box)box.className=`flag-source-status ${type}`;if(label)label.textContent=text;try{parent.postMessage({source:'portal-panel',page:'relatorio_flag_24h_graf_diario.html',type:type==='error'?'error':type==='ok'?'ok':'loading',text},location.origin)}catch(_){}}
 function flagClient(){if(flagSb)return flagSb;if(!window.supabase?.createClient)throw new Error('Biblioteca Supabase não carregada.');flagSb=window.supabase.createClient(FLAG_SUPABASE_URL,FLAG_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return flagSb}
-async function flagRefreshList(keep=true){let select=$('flagBaseSelect'),previous=keep?select.value:FLAG_CURRENT;flagStatus('Consultando base atual e históricos...');let {data,error}=await flagClient().storage.from(FLAG_BUCKET).list(FLAG_HISTORY,{limit:1000,offset:0,sortBy:{column:'name',order:'desc'}});if(error)throw error;let files=(data||[]).filter(x=>FLAG_HISTORY_RE.test(x.name)).map(x=>{let m=x.name.match(FLAG_HISTORY_RE);return{name:x.name,year:+m[1],month:+m[2],path:`${FLAG_HISTORY}/${x.name}`}}).sort((a,b)=>b.year-a.year||b.month-a.month);select.innerHTML='';select.add(new Option('ATUAL — flag_24h.xlsx',FLAG_CURRENT));files.forEach(x=>select.add(new Option(`HISTÓRICO — ${FLAG_MONTHS[x.month]}/${x.year}`,x.path)));select.value=[...select.options].some(o=>o.value===previous)?previous:FLAG_CURRENT;flagStatus(`Lista atualizada: ${files.length} histórico(s) encontrado(s).`,'ok');return files}
+async function flagRefreshList(keep=true){let select=$('flagBaseSelect'),previous=keep?select.value:FLAG_CURRENT;flagStatus('Consultando base atual e históricos...');let {data,error}=await flagClient().storage.from(FLAG_HISTORY).list('',{limit:1000,offset:0,sortBy:{column:'name',order:'desc'}});if(error)throw error;let files=(data||[]).filter(x=>FLAG_HISTORY_RE.test(x.name)).map(x=>{let m=x.name.match(FLAG_HISTORY_RE);return{name:x.name,year:+m[1],month:+m[2],path:`${FLAG_HISTORY}/${x.name}`}}).sort((a,b)=>b.year-a.year||b.month-a.month);select.innerHTML='';select.add(new Option('ATUAL — flag_24h.xlsx',FLAG_CURRENT));files.forEach(x=>select.add(new Option(`HISTÓRICO — ${FLAG_MONTHS[x.month]}/${x.year}`,x.path)));select.value=[...select.options].some(o=>o.value===previous)?previous:FLAG_CURRENT;flagStatus(`Lista atualizada: ${files.length} histórico(s) encontrado(s).`,'ok');return files}
 async function flagDownload(path){
- const result=await window.PortalWorkbookCache.load(flagClient(),FLAG_BUCKET,path);
+ const isHistory=path.startsWith(FLAG_HISTORY+'/');
+ const bucket=isHistory?FLAG_HISTORY:FLAG_BUCKET;
+ const objectPath=isHistory?path.slice(FLAG_HISTORY.length+1):path;
+ const result=await window.PortalWorkbookCache.load(flagClient(),bucket,objectPath);
  window.__flagCacheInfo=result;
  return result.buffer;
 }
